@@ -89,7 +89,7 @@ Stream Deck runs on macOS and Windows only, so the plugin cannot be *run* on Lin
 ```sh
 npm install
 npm run build      # bundle into com.promptityourself.dial-it-countdown.sdPlugin/bin
-npm test           # the suite; 53 of its tests drive the property inspector in a browser
+npm test           # the suite; test/inspector.test.ts drives the property inspector in a browser
 npm run check      # everything CI runs: typecheck, lint, format, tests, versions
 npm run demo       # scripted gesture pass, prints one frame per step
 npm run mock       # the same harness, driven from the keyboard

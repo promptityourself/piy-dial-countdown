@@ -251,6 +251,7 @@ the page are notes to paste.
 | `--version <v>` | Read another version's changelog entry, to see the notes it would produce. **Implies `--no-publish`** — see below. |
 | `--out <dir>` | Put the page somewhere other than the shared drive. |
 | `--allow-identical "<reason>"` | Cut a version even though the plugin is the previous release's, byte for byte. The reason is required and goes on the page. |
+| (anything else) | Refused with exit 2 before anything runs, so a typo in `--no-publish` cannot publish. |
 
 `--version` is an inspection flag and is forced read-only, because it stopped being harmless the day
 `publish` started tagging. It was added when this tool only wrote a page, where naming another
@@ -318,6 +319,12 @@ gitignored, so there is no copy of the right build left to put back.
 `work/<own>-<repo>/v<version>/`. Open `report.html`; `README.md` beside it is what the folder index
 shows. **The folder is named for the version alone, so a re-cut overwrites the page in place** — one
 version, one folder, whichever day it was cut on. The date is on the page, under the title.
+
+**Any later run rewrites the page of the version in `package.json`**, `--no-publish` and `--no-gates`
+included. Once HEAD has moved past the tag, that page then says *not published*. Rebuild it from a
+clone at the tag (`checkout -B main v<version>`, push URL set to a scratch bare repo so nothing
+reaches GitHub), with `logs/` copied in and the asset from `gh release download`, then
+`node tools/release.mjs --no-gates`.
 
 **Check that `~/share` is mounted before you hand over the link** — `findmnt ~/share` shows `cifs`.
 `~/share` is an automount, and when the mount fails it is a plain local folder, so on 2026-10-11 the
