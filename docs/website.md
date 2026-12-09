@@ -43,4 +43,5 @@ redirect is a Pages function.
 - The Elgato Marketplace listing (`MARKETPLACE` in `site/build.mjs`):
   https://marketplace.elgato.com/product/dial-it-countdown-8f27dd2b-fa06-47bc-a2ad-5dc6f7bb986e
 - The texts: the writer rewrites them through board job `j0221` (piy-board.l). Put its result into
-  `site/build.mjs` (home page), `site/uses/*.md` and `site/help.md`.
+  `site/build.mjs` (home page), `site/uses/*.md` and `site/help.md`. Job `j0224` is the "how it was
+  made" post: it goes into `site/news/` as a markdown file with front matter.

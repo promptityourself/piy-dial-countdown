@@ -31,7 +31,7 @@ Click a dial or a key in the Stream Deck app to see its settings. There you set 
 
 ## When something does not work
 
-- **No alert sound on Windows.** Some Windows 11 computers play no sound at the end. We work on it. Press **Copy diagnostics** at the bottom of the settings, and send us what it copies.
+- **No alert sound.** First check that **Sound** is not set to **No sound**, and that the volume is up. Then update to the newest version: 5.0.1 fixed the alert on some Windows 11 computers. If it is still silent, press **Copy diagnostics** at the bottom of the settings, and send us what it copies.
 - **Anything else.** Press **Copy diagnostics**, and send it with your message. It holds the plugin version, your computer, the Stream Deck app version and any recent errors. Nothing leaves your computer until you send it.
 
 You can also see the known problems, or report a new one, on [GitHub](https://github.com/promptityourself/piy-dial-countdown/issues).
