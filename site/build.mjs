@@ -25,8 +25,7 @@ export const ORIGIN = "https://dialitcountdown.com";
 const BRAND_URL = "https://promptityourself.com/api/brand.json";
 const GITHUB = "https://github.com/promptityourself/piy-dial-countdown";
 const DOWNLOAD = `${GITHUB}/releases/latest`;
-// The listing's own address is not known to this repo; the search finds it. Replace when known.
-const MARKETPLACE = "https://marketplace.elgato.com/search?query=dial%20it%20countdown";
+const MARKETPLACE = "https://marketplace.elgato.com/product/dial-it-countdown-8f27dd2b-fa06-47bc-a2ad-5dc6f7bb986e";
 /** The first version of this plugin under this name; older entries belong to the old listing. */
 const FIRST_VERSION = [5, 0, 0];
 

@@ -38,7 +38,9 @@ The zone `dialitcountdown.com` holds two proxied CNAMEs, the bare domain and `ww
 `dialitcountdown.pages.dev`. The token cannot write redirect rules, which is why the `www`
 redirect is a Pages function.
 
-## Not known yet
+## Links it uses
 
-- The Elgato Marketplace listing's own address. The buttons use a Marketplace search until then:
-  `MARKETPLACE` in `site/build.mjs`.
+- The Elgato Marketplace listing (`MARKETPLACE` in `site/build.mjs`):
+  https://marketplace.elgato.com/product/dial-it-countdown-8f27dd2b-fa06-47bc-a2ad-5dc6f7bb986e
+- The texts: the writer rewrites them through board job `j0221` (piy-board.l). Put its result into
+  `site/build.mjs` (home page), `site/uses/*.md` and `site/help.md`.

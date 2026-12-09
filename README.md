@@ -12,6 +12,8 @@ Two actions ship, sharing everything but the control they run on:
 
 Every dial and every key holds its own independent timer.
 
+**Try it in your browser at [dialitcountdown.com](https://dialitcountdown.com/)**, or get it on the [Elgato Marketplace](https://marketplace.elgato.com/product/dial-it-countdown-8f27dd2b-fa06-47bc-a2ad-5dc6f7bb986e).
+
 > The dial action requires a Stream Deck **+** or **+ XL**. The key action runs on any Stream Deck. Both need the Stream Deck app 7.1 or newer, on macOS or Windows.
 
 ## Install
