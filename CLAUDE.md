@@ -82,3 +82,7 @@ asserts it. A change that does not alter the packaged plugin is not a release �
 which tags, pushes and creates the GitHub release — then hand over the link to the page it wrote.
 The Marketplace form is the only step that is his. His call, 2026-09-21; `docs/releasing.md` →
 *Run all five, and do not wait to be asked* has the reasoning and what it replaced.
+
+## Cross-repo
+
+- mergodon/piy-storyboard — the board; the writer takes jobs only there (channel actor `dial-countdown`, #179)
