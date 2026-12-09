@@ -134,11 +134,37 @@ export function normaliseSettings(raw: unknown): DialCountdownSettings {
 		autoResetEnabled: bool(input.autoResetEnabled, DEFAULTS.autoResetEnabled),
 		autoResetSeconds: int(input.autoResetSeconds, DEFAULTS.autoResetSeconds, 1, MAX_PRESET_SECONDS),
 		soundId: soundIdFrom(input),
-		customSoundPath: typeof input.customSoundPath === "string" ? input.customSoundPath : "",
+		customSoundPath: typeof input.customSoundPath === "string" ? chosenFilePath(input.customSoundPath) : "",
 		volume: int(input.volume, DEFAULTS.volume, 0, 100),
 		soundRepeat: int(input.soundRepeat, DEFAULTS.soundRepeat, 1, MAX_SOUND_REPEAT),
 		fadeRepeats: bool(input.fadeRepeats, DEFAULTS.fadeRepeats)
 	};
+}
+
+/**
+ * The real path behind what a file input reported.
+ *
+ * **Stream Deck does not give the path as it is.** Like a browser, its inspector puts `C:\fakepath\`
+ * in front, and after it the real path, URL-encoded: `C:\fakepath\C%3A%2FStuff%2Fend.mp3`. Up to 5.0.0
+ * that text was stored as the path, so no custom sound was ever found (issue #22). Settings saved by
+ * those builds carry it still, which is why this runs in {@link normaliseSettings} and not only in
+ * the inspector — the inspector holds a copy, and `test/inspector.test.ts` asserts the two agree.
+ *
+ * Only a value with the prefix is decoded: a plain path may hold a real `%` in a file name.
+ */
+export function chosenFilePath(value: string): string {
+	const prefix = /^C:\\fakepath\\/i;
+	if (!prefix.test(value)) {
+		return value;
+	}
+	let path = value.replace(prefix, "");
+	try {
+		path = decodeURIComponent(path);
+	} catch {
+		// Not encoded after all. The prefix is still not part of the path.
+	}
+	// A Windows path comes back with forward slashes. Both work; the backslashes read as the user's own.
+	return /^[A-Za-z]:\//.test(path) ? path.replace(/\//g, "\\") : path;
 }
 
 /**

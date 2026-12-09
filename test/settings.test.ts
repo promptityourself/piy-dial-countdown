@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+	chosenFilePath,
 	DEFAULT_PRESETS,
 	DEFAULT_SOUND,
 	DEFAULTS,
@@ -266,5 +267,42 @@ describe("settings written by an older build", () => {
 		// It is gone from the type; it must be gone from what is written back, or every save carries a
 		// setting nothing reads and the next reader has to wonder whether it means anything.
 		assert.ok(!("soundEnabled" in normaliseSettings({ soundEnabled: false })));
+	});
+});
+
+/**
+ * Issue #22. The reported value is copied from the issue as Stream Deck 7 on Windows gave it.
+ * `test/inspector.test.ts` holds the page's copy to the same function.
+ */
+const CHOSEN_FILE_CASES: [string, string][] = [
+	[
+		"C:\\fakepath\\C%3A%2FStuff%2FStreamDeck%2FStar%20Trek%20-%20Ende%20Countdown.mp3",
+		"C:\\Stuff\\StreamDeck\\Star Trek - Ende Countdown.mp3"
+	],
+	// A macOS path behind the same prefix: decoded, and its slashes left alone.
+	["C:\\fakepath\\%2FUsers%2Fmate%2FMusic%2Fend.mp3", "/Users/mate/Music/end.mp3"],
+	// A path stored as it is, with a real `%` in it: never decoded.
+	["C:\\Music\\100%25 loud.mp3", "C:\\Music\\100%25 loud.mp3"],
+	["/Users/mate/Music/100% loud.mp3", "/Users/mate/Music/100% loud.mp3"],
+	// Behind the prefix, but not valid encoding: the prefix still goes.
+	["C:\\fakepath\\end 100% loud.mp3", "end 100% loud.mp3"],
+	["", ""]
+];
+
+describe("chosenFilePath", () => {
+	for (const [given, wanted] of CHOSEN_FILE_CASES) {
+		it(`reads ${JSON.stringify(given)} as ${JSON.stringify(wanted)}`, () => {
+			assert.equal(chosenFilePath(given), wanted);
+		});
+	}
+
+	it("repairs a path that an older build stored, when the settings are read", () => {
+		const [given, wanted] = CHOSEN_FILE_CASES[0];
+		assert.equal(normaliseSettings({ soundId: "custom", customSoundPath: given }).customSoundPath, wanted);
+	});
+
+	it("leaves a good stored path as it is (positive control for the repair)", () => {
+		const good = "C:\\Stuff\\end.mp3";
+		assert.equal(normaliseSettings({ soundId: "custom", customSoundPath: good }).customSoundPath, good);
 	});
 });

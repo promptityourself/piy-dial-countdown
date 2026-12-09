@@ -50,6 +50,24 @@ const SYSTEM_DIRS: Partial<Record<NodeJS.Platform, string[]>> = {
 	win32: [join(process.env.SystemRoot ?? "C:\\Windows", "Media")]
 };
 
+/**
+ * Where a player's failure is told. The plugin points it at its log; nothing here imports the SDK.
+ *
+ * **A player that fails must say so.** Up to 5.0.0 any exit counted as a finished play and the
+ * player's errors went nowhere, so on the Windows machines in issue #23 the alert was silent and the
+ * log was empty. Now a non-zero exit and anything the player wrote to stderr reach the log as a
+ * warning, which the inspector's diagnostics report carries.
+ */
+let tell: (message: string) => void = () => {};
+
+/** Sets where a player's failure is told — the plugin's log, in the plugin. */
+export function onPlayerTrouble(report: (message: string) => void): void {
+	tell = report;
+}
+
+/** How much of a player's stderr is kept. Enough for a PowerShell error record. */
+const STDERR_BYTES = 2048;
+
 const PLAYABLE = new Set([".wav", ".aiff", ".aif", ".mp3", ".m4a"]);
 
 /** Absolute path of the bundled default, whatever the plugin folder turns out to be. */
@@ -286,17 +304,25 @@ export function playSound(soundId: string | undefined, volumePercent = 100, repe
  * sleeps for the file's `NaturalDuration`, so process exit means playback finished — without this
  * plugin parsing a WAV, MP3 or AIFF header.
  */
-function launch(command: { file: string; args: string[] } | null, done: (ok: boolean) => void): (() => void) | null {
+export function launch(command: PlayerCommand | null, done: (ok: boolean) => void): (() => void) | null {
 	if (command === null) {
 		return null;
 	}
 
 	try {
-		const child = spawn(command.file, command.args, { stdio: "ignore", detached: true });
+		const child = spawn(command.file, command.args, spawnOptions(process.platform));
+
+		let stderr = "";
+		child.stderr?.on("data", (chunk: Buffer) => {
+			stderr = (stderr + chunk.toString()).slice(0, STDERR_BYTES);
+		});
+		// The pipe must not keep the plugin's event loop alive any more than the child does.
+		(child.stderr as { unref?: () => void } | null)?.unref?.();
 
 		// `error` and `close` can both arrive for a player that is not installed, so whichever comes
 		// first is the one that counts. A missing player reports failure, which ends the run.
 		let settled = false;
+		let killed = false;
 		const settle = (ok: boolean): void => {
 			if (settled) {
 				return;
@@ -305,24 +331,68 @@ function launch(command: { file: string; args: string[] } | null, done: (ok: boo
 			done(ok);
 		};
 
-		child.on("error", () => settle(false));
-		child.on("close", () => settle(true));
+		child.on("error", (err) => {
+			tell(`Sound player ${command.file} could not start: ${err.message}`);
+			settle(false);
+		});
+		child.on("close", (code) => {
+			const said = stderr.trim();
+			// A stop from a press or a newer alert kills the player. That is not a failure.
+			const ok = killed || code === 0;
+			if (!ok || said !== "") {
+				tell(`Sound player ${command.file} exited with ${code ?? "a signal"}${said === "" ? "" : `: ${said}`}`);
+			}
+			settle(ok);
+		});
 		child.unref();
 
 		return () => {
+			killed = true;
 			try {
 				child.kill();
 			} catch {
 				/* Already gone, which is the state the caller was asking for. */
 			}
 		};
-	} catch {
+	} catch (err) {
+		tell(`Sound player ${command.file} could not start: ${err instanceof Error ? err.message : String(err)}`);
 		return null;
 	}
 }
 
-function playerFor(soundId: string, volume: number): { file: string; args: string[] } | null {
-	switch (process.platform) {
+type PlayerCommand = { file: string; args: string[] };
+
+/**
+ * How a player is started.
+ *
+ * **Not detached on Windows.** There `detached` means DETACHED_PROCESS: PowerShell runs with no
+ * console at all. Every run that the reporter of issue #23 heard had a console, and every run from the
+ * plugin, detached, was silent; so the player now gets a console of its own, hidden. `windowsHide` is
+ * what keeps that console off the screen — without it, a window would flash at each alert.
+ * Elsewhere nothing changed: `afplay` has played detached on every Mac since 1.0.
+ *
+ * stderr is a pipe so a failing player can say why ({@link onPlayerTrouble}).
+ */
+export function spawnOptions(platform: NodeJS.Platform): {
+	stdio: ["ignore", "ignore", "pipe"];
+	detached: boolean;
+	windowsHide: boolean;
+} {
+	return { stdio: ["ignore", "ignore", "pipe"], detached: platform !== "win32", windowsHide: true };
+}
+
+/** How long the Windows player waits for a file to open before it plays it anyway. */
+const OPEN_WAIT_MS = 1000;
+
+/**
+ * The command that plays one sound. Exported so a test can read what each platform is asked to run.
+ */
+export function playerFor(
+	soundId: string,
+	volume: number,
+	platform: NodeJS.Platform = process.platform
+): PlayerCommand | null {
+	switch (platform) {
 		case "darwin":
 			// afplay's -v is a linear gain where 1 is the file's normal level.
 			return { file: "afplay", args: ["-v", volume.toFixed(2), soundId] };
@@ -330,6 +400,11 @@ function playerFor(soundId: string, volume: number): { file: string; args: strin
 		case "win32":
 			// SoundPlayer has no volume control, so this uses MediaPlayer from WPF, which does. The
 			// script has to wait for playback to open and finish before the host process exits.
+			//
+			// It waits for the file to open, up to OPEN_WAIT_MS, rather than a fixed 400 ms: a cold
+			// PowerShell can take longer than that to load WPF. A file that never opens is still played
+			// (that is what 5.0.0 did), but the player says so on stderr, and any error ends the script
+			// with exit 1 and its message. Both reach the log (issue #23).
 			return {
 				file: "powershell",
 				args: [
@@ -337,14 +412,19 @@ function playerFor(soundId: string, volume: number): { file: string; args: strin
 					"-NonInteractive",
 					"-Command",
 					[
+						"$ErrorActionPreference = 'Stop';",
+						"try {",
 						"Add-Type -AssemblyName presentationCore;",
 						"$p = New-Object System.Windows.Media.MediaPlayer;",
 						`$p.Open([uri]'${soundId.replace(/'/g, "''")}');`,
 						`$p.Volume = ${volume.toFixed(2)};`,
-						"Start-Sleep -Milliseconds 400;",
+						"$t = [Diagnostics.Stopwatch]::StartNew();",
+						`while (-not $p.NaturalDuration.HasTimeSpan -and $t.ElapsedMilliseconds -lt ${OPEN_WAIT_MS}) { Start-Sleep -Milliseconds 50 }`,
+						`if (-not $p.NaturalDuration.HasTimeSpan) { [Console]::Error.WriteLine("The sound did not open in ${OPEN_WAIT_MS / 1000} s; playing it anyway.") }`,
 						"$p.Play();",
 						"Start-Sleep -Seconds ([Math]::Max(1, $p.NaturalDuration.TimeSpan.TotalSeconds));",
-						"$p.Close();"
+						"$p.Close();",
+						"} catch { [Console]::Error.WriteLine($_.ToString()); exit 1 }"
 					].join(" ")
 				]
 			};

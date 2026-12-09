@@ -3,7 +3,8 @@
  *
  * Nothing here spawns a player. {@link playSound} is left alone — it launches a detached OS process
  * — and what is tested is every decision taken before that point, plus {@link sequence}, whose
- * launcher is injected so the ordering can be driven without an audio device.
+ * launcher is injected so the ordering can be driven without an audio device. `launch` is driven with
+ * `sh` in the player's place: what it is tested for is how it reads an exit, not a sound.
  */
 
 import assert from "node:assert/strict";
@@ -30,8 +31,19 @@ const PLUGIN_DIR = resolve(
 );
 process.chdir(PLUGIN_DIR);
 
-const { FADE_AFTER_PLAYS, listSounds, resolveSound, sequence, soundExists, volumeForPlay, wantsSound } =
-	await import("../src/sound.ts");
+const {
+	FADE_AFTER_PLAYS,
+	launch,
+	listSounds,
+	onPlayerTrouble,
+	playerFor,
+	resolveSound,
+	sequence,
+	soundExists,
+	spawnOptions,
+	volumeForPlay,
+	wantsSound
+} = await import("../src/sound.ts");
 type Launch = import("../src/sound.ts").Launch;
 
 const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -318,5 +330,90 @@ describe("volumeForPlay", () => {
 		// Half of *your* volume. A fade that landed on 50% of full scale would make a quiet alarm
 		// louder as it went on.
 		assert.equal(volumeForPlay(FADE_AFTER_PLAYS, 0.4, true), 0.2);
+	});
+});
+
+/**
+ * Issue #23: on Windows the plugin's player ran, the user heard nothing, and the log said nothing.
+ * These hold the two changes that answer it — a failure reaches the log, and the Windows player runs
+ * with a hidden console rather than none. Neither proves a sound is heard: nothing on this box can.
+ */
+describe("launch", () => {
+	/** Runs one `sh` script as the player and gives back how it ended and what was told. */
+	const run = (script: string, stopAfterMs?: number): Promise<{ ok: boolean; told: string[] }> =>
+		new Promise((finish) => {
+			const told: string[] = [];
+			onPlayerTrouble((message) => told.push(message));
+			const cancel = launch({ file: "sh", args: ["-c", script] }, (ok) => {
+				onPlayerTrouble(() => {});
+				finish({ ok, told });
+			});
+			if (stopAfterMs !== undefined) {
+				setTimeout(() => cancel?.(), stopAfterMs);
+			}
+		});
+
+	it("counts a clean exit as a play, and tells nothing (positive control)", async () => {
+		assert.deepEqual(await run("exit 0"), { ok: true, told: [] });
+	});
+
+	it("counts a non-zero exit as a failure, and tells the log what the player said", async () => {
+		const { ok, told } = await run("echo 'MediaPlayer: no audio device' >&2; exit 1");
+		assert.equal(ok, false);
+		assert.equal(told.length, 1);
+		assert.match(told[0], /exited with 1: MediaPlayer: no audio device/);
+	});
+
+	it("tells what a player wrote to stderr even when it exited cleanly", async () => {
+		const { ok, told } = await run("echo 'The sound did not open' >&2; exit 0");
+		assert.equal(ok, true);
+		assert.match(told[0] ?? "", /exited with 0: The sound did not open/);
+	});
+
+	it("does not count a stop as a failure", async () => {
+		const { ok, told } = await run("sleep 5", 50);
+		assert.equal(ok, true);
+		assert.deepEqual(told, []);
+	});
+
+	it("tells the log when the player cannot start at all", async () => {
+		const told: string[] = [];
+		onPlayerTrouble((message) => told.push(message));
+		const ok = await new Promise<boolean>((finish) => {
+			launch({ file: "no-such-player-anywhere", args: [] }, finish);
+		});
+		onPlayerTrouble(() => {});
+		assert.equal(ok, false);
+		assert.match(told[0] ?? "", /could not start/);
+	});
+});
+
+describe("the player on each platform", () => {
+	it("gives the Windows player a hidden console, not none", () => {
+		assert.deepEqual(spawnOptions("win32"), {
+			stdio: ["ignore", "ignore", "pipe"],
+			detached: false,
+			windowsHide: true
+		});
+	});
+
+	it("keeps the Mac player detached, as it has always run (positive control)", () => {
+		assert.equal(spawnOptions("darwin").detached, true);
+	});
+
+	it("ends the Windows script with exit 1 and the message when anything in it fails", () => {
+		const script = playerFor("C:\\a.wav", 1, "win32")?.args.at(-1) ?? "";
+		assert.match(script, /^\$ErrorActionPreference = 'Stop'; try \{/);
+		assert.match(script, /\} catch \{ \[Console\]::Error\.WriteLine\(\$_\.ToString\(\)\); exit 1 \}$/);
+	});
+
+	it("quotes a path with an apostrophe so the script stays whole", () => {
+		const script = playerFor("C:\\Mate's\\end.mp3", 0.5, "win32")?.args.at(-1) ?? "";
+		assert.ok(script.includes("$p.Open([uri]'C:\\Mate''s\\end.mp3');"));
+		assert.ok(script.includes("$p.Volume = 0.50;"));
+	});
+
+	it("has no player on Linux", () => {
+		assert.equal(playerFor("/a.wav", 1, "linux"), null);
 	});
 });

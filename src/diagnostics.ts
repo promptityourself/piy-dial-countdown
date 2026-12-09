@@ -99,8 +99,9 @@ function pluginIdentity(pluginDir: string): string {
 			Version?: string;
 		};
 		return `${manifest.Name ?? "unknown plugin"} ${manifest.Version ?? "unknown"}`;
-	} catch {
-		return "unknown plugin unknown";
+	} catch (err) {
+		// Say where it looked and why it failed: "unknown" alone was all issue #23's report could give.
+		return `unknown plugin unknown (no manifest read from ${pluginDir}: ${err instanceof Error ? err.message : String(err)})`;
 	}
 }
 

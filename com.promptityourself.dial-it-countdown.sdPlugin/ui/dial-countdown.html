@@ -948,14 +948,34 @@
 			});
 
 			/**
-			 * Stream Deck's property inspector exposes the real path on a file input, unlike a browser.
-			 * The plugin confirms whether it resolved, so a path that did not survive shows up here
-			 * rather than at the moment the timer ends.
+			 * The real path behind what the file input reported. Mirrors `chosenFilePath` in
+			 * `src/settings.ts`, and `test/inspector.test.ts` asserts the two agree.
+			 *
+			 * Stream Deck reports `C:\fakepath\` and then the real path, URL-encoded. Up to 5.0.0 this
+			 * page stored that text as it came, so no custom sound was ever found (issue #22).
+			 */
+			function chosenFilePath(value) {
+				const prefix = /^C:\\fakepath\\/i;
+				if (!prefix.test(value)) {
+					return value;
+				}
+				let path = value.replace(prefix, "");
+				try {
+					path = decodeURIComponent(path);
+				} catch {
+					// Not encoded after all. The prefix is still not part of the path.
+				}
+				return /^[A-Za-z]:\//.test(path) ? path.replace(/\//g, "\\") : path;
+			}
+
+			/**
+			 * The plugin confirms whether the chosen path resolved, so a path that did not survive shows
+			 * up here rather than at the moment the timer ends.
 			 */
 			el("browse").addEventListener("click", () => el("customFile").click());
 
 			el("customFile").addEventListener("change", (event) => {
-				const path = event.target.value;
+				const path = chosenFilePath(event.target.value);
 				if (!path) {
 					return;
 				}

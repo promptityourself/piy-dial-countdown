@@ -21,6 +21,28 @@ anybody only in 4.1.0.
 
 ## [Unreleased]
 
+## [5.0.1] — 2026-12-09
+
+### Fixed
+
+- **A sound file you choose is found again.** On Windows, the *Choose* button stored a wrong path that
+  began with `C:\fakepath\`, so the alert stayed silent. The real path is now stored, and a path saved by
+  5.0.0 is repaired when the plugin starts.
+  ([#22](https://github.com/promptityourself/piy-dial-countdown/issues/22))
+
+- **A silent alert on Windows now says why in the log.** Some Windows 11 computers play no alert
+  sound. The sound player now runs the way it does when you start it by hand, and if it still fails,
+  its error goes to the plugin log. *Copy diagnostics* includes it, so a report can name the cause.
+  ([#23](https://github.com/promptityourself/piy-dial-countdown/issues/23))
+
+### Internal
+
+- **Diagnostics name the folder** when they cannot read the plugin's own manifest, in place of
+  `unknown plugin unknown`.
+
+- **The sound player's exit code counts.** A player that exits with an error ends the alert and is
+  logged as a warning; up to 5.0.0 every exit counted as a finished play.
+
 ## [5.0.0] — 2026-10-11
 
 The first release of Dial It Countdown: countdown timers for Stream Deck dials and keys, from
@@ -1435,7 +1457,8 @@ First stable release.
 - The manifest version had sat at `0.1.0.0` since the first release, so the Stream Deck application
   reported the same version whichever build was installed. It now tracks the release tag.
 
-[Unreleased]: https://github.com/promptityourself/piy-dial-countdown/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/promptityourself/piy-dial-countdown/compare/v5.0.1...HEAD
+[5.0.1]: https://github.com/promptityourself/piy-dial-countdown/releases/tag/v5.0.1
 [5.0.0]: https://github.com/promptityourself/piy-dial-countdown/releases/tag/v5.0.0
 [4.5.0]: https://github.com/promptityourself/piy-dial-countdown/releases/tag/v4.5.0
 [4.4.0]: https://github.com/promptityourself/piy-dial-countdown/releases/tag/v4.4.0

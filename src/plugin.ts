@@ -2,6 +2,7 @@ import streamDeck from "@elgato/streamdeck";
 
 import { DialCountdown } from "./actions/dial-countdown";
 import { KeyCountdown } from "./actions/key-countdown";
+import { onPlayerTrouble } from "./sound";
 
 /** `true` in a development build. Substituted at build time by the `build-flags` rollup plugin. */
 declare const __DEV__: boolean;
@@ -9,6 +10,9 @@ declare const __DEV__: boolean;
 // Trace logging is a development tool. The render loop ticks 4 times a second per visible control,
 // so shipping trace writes that to the user's disk for as long as the plugin is on a page.
 streamDeck.logger.setLevel(__DEV__ ? "trace" : "info");
+
+// A sound player that fails says why in the log, which the diagnostics report carries (issue #23).
+onPlayerTrouble((message) => streamDeck.logger.warn(message));
 
 streamDeck.actions.registerAction(new DialCountdown());
 streamDeck.actions.registerAction(new KeyCountdown());

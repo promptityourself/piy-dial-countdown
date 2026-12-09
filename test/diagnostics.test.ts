@@ -144,3 +144,20 @@ describe("the diagnostics report", () => {
 		assert.match(report, /no log file found/, `should report the absence, not crash: ${report}`);
 	});
 });
+
+describe("the plugin's name and version", () => {
+	it("says where it looked and why, when there is no manifest to read", () => {
+		const nowhere = mkdtempSync(join(tmpdir(), "dial-diag-nomanifest-"));
+		const first = collectDiagnostics(logDir({}), nowhere).split("\n")[0];
+		assert.ok(first.startsWith(`unknown plugin unknown (no manifest read from ${nowhere}: `), first);
+		assert.match(first, /ENOENT/);
+	});
+
+	it("reads them from the manifest when there is one (positive control)", () => {
+		const manifest = JSON.parse(readFileSync(join(PLUGIN_DIR, "manifest.json"), "utf8")) as {
+			Name: string;
+			Version: string;
+		};
+		assert.equal(collectDiagnostics(logDir({}), PLUGIN_DIR).split("\n")[0], `${manifest.Name} ${manifest.Version}`);
+	});
+});

@@ -21,6 +21,7 @@ import { after, before, describe, it } from "node:test";
 
 import { chromiumPath, startInspector } from "./inspector-harness.mjs";
 import {
+	chosenFilePath,
 	DEFAULT_PRESETS,
 	DEFAULTS,
 	MAX_PRESET_SECONDS,
@@ -253,6 +254,57 @@ describe("the property inspector", { skip: noBrowser ? "no Chromium in Playwrigh
 			assert.equal(saved?.autoResetSeconds, 150);
 			assert.equal(saved?.warnSeconds, 45, "the fade must not have moved");
 			assert.equal(await ui.evaluate('document.getElementById("autoResetTotal").textContent'), "after · 2m 30s");
+		});
+	});
+
+	describe("a custom sound file", () => {
+		/** What Stream Deck 7 on Windows reported in issue #22, and what that file really is. */
+		const REPORTED = "C:\\fakepath\\C%3A%2FStuff%2FStreamDeck%2FStar%20Trek%20-%20Ende%20Countdown.mp3";
+		const REAL = "C:\\Stuff\\StreamDeck\\Star Trek - Ende Countdown.mp3";
+
+		/**
+		 * A file input's value cannot be set from a script, so the value Stream Deck would report is put
+		 * on the element itself, and the `change` the page listens for is fired by hand.
+		 */
+		const choose = (reported: string): Promise<unknown> =>
+			ui.evaluate(`(() => {
+				const input = document.getElementById("customFile");
+				Object.defineProperty(input, "value", { configurable: true, get: () => ${JSON.stringify(reported)} });
+				input.dispatchEvent(new Event("change", { bubbles: true }));
+				return true;
+			})()`);
+
+		it("stores the real path, not the one Stream Deck reported", async () => {
+			await ui.load({});
+			await choose(REPORTED);
+			const saved = await lastSaved();
+			assert.equal(saved?.customSoundPath, REAL);
+			assert.equal(saved?.soundId, "custom");
+		});
+
+		it("stores a plain path exactly as it came (positive control: the handler did run)", async () => {
+			await ui.load({});
+			await choose("/Users/mate/Music/100% loud.mp3");
+			assert.equal((await lastSaved())?.customSoundPath, "/Users/mate/Music/100% loud.mp3");
+		});
+
+		it("reads every reported value the way src/settings.ts does", async () => {
+			await ui.load({});
+			for (const given of [
+				REPORTED,
+				"C:\\fakepath\\%2FUsers%2Fmate%2Fend.mp3",
+				"c:\\FAKEPATH\\C%3A%2Fend.wav",
+				"C:\\fakepath\\end 100% loud.mp3",
+				"C:\\Music\\100%25 loud.mp3",
+				"/Users/mate/a b.mp3",
+				""
+			]) {
+				assert.equal(
+					await ui.evaluate(`chosenFilePath(${JSON.stringify(given)})`),
+					chosenFilePath(given),
+					`the page and src/settings.ts disagree on ${JSON.stringify(given)}`
+				);
+			}
 		});
 	});
 
