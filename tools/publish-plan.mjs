@@ -43,6 +43,11 @@
  * @property {string | null} releaseContentId the published asset's content id, if one could be read
  * @property {string | null} builtContentId the content id of the package just built
  * @property {boolean} gatesPassed whether the gates ran in this invocation and every one of them passed
+ * @property {string | null} previousVersion the newest released version below this one, if there is one
+ * @property {string | null} previousContentId its asset's content id; `null` when there is none or it
+ *   could not be read, which is *not checked*, never *different*
+ * @property {string | null} identicalReason why a build identical to the previous release is cut anyway
+ *   (`--allow-identical "<reason>"`), or `null`
  */
 
 /**
@@ -143,6 +148,23 @@ function refusal(state) {
 		return `v${state.version} on the remote points at ${short(state.remoteTagSha)}, not ${short(state.headSha)} — someone else cut this version`;
 	}
 
+	// **A version describes the package, and nothing else** (`docs/releasing.md`). A build whose content
+	// id is the previous release's ships nothing, so a new number for it costs an Elgato review and
+	// tells every user something changed when nothing did (issue #18). A refusal, not a warning: a
+	// warning would print right above the acts that tag and publish. Only for a version not yet
+	// released, so a second run over a release already made stays idempotent. The way past it is a
+	// reason, recorded on the page: the same plugin again after Elgato rejects a submission on its
+	// metadata is a real case.
+	if (
+		!state.releaseExists &&
+		state.identicalReason === null &&
+		state.previousVersion !== null &&
+		state.previousContentId !== null &&
+		state.previousContentId === state.builtContentId
+	) {
+		return `the packaged plugin is byte for byte what v${state.previousVersion} shipped (${short(state.previousContentId)}) — this is repo-only work and belongs under Unreleased; to cut it anyway, pass --allow-identical "<reason>"`;
+	}
+
 	// The one that cannot be repaired afterwards. The packed file is gitignored, so once a release
 	// carries the wrong build there is no copy of the right one left to put back.
 	if (
@@ -155,6 +177,35 @@ function refusal(state) {
 	}
 
 	return null;
+}
+
+/**
+ * The newest released version below `version`, from a list of release tags, or `null`.
+ *
+ * Below, not merely other: a run that re-releases an old version must not compare it with a newer one.
+ * Tags that are not `v<major>.<minor>.<patch>` are ignored.
+ *
+ * @param {string[]} tags
+ * @param {string} version
+ * @returns {string | null}
+ */
+export function previousVersion(tags, version) {
+	const parse = (/** @type {string} */ v) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v)?.slice(1).map(Number) ?? null;
+	const compare = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+	const self = parse(version);
+	if (self === null) {
+		return null;
+	}
+
+	/** @type {number[] | null} */
+	let best = null;
+	for (const tag of tags) {
+		const v = parse(tag);
+		if (v !== null && compare(v, self) < 0 && (best === null || compare(v, best) > 0)) {
+			best = v;
+		}
+	}
+	return best === null ? null : best.join(".");
 }
 
 /** @param {string} sha */

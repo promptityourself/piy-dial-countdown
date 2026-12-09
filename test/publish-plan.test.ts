@@ -19,7 +19,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { plan } from "../tools/publish-plan.mjs";
+import { plan, previousVersion } from "../tools/publish-plan.mjs";
 
 const HEAD = "1111111111111111111111111111111111111111";
 const OTHER = "2222222222222222222222222222222222222222";
@@ -35,7 +35,10 @@ const FRESH = {
 	releaseExists: false,
 	releaseContentId: null,
 	builtContentId: BUILT,
-	gatesPassed: true
+	gatesPassed: true,
+	previousVersion: "9.9.8",
+	previousContentId: "bbbb000000000000000000000000000000000000",
+	identicalReason: null
 };
 
 /** Everything published already, and the release carries this build. The state of a second run. */
@@ -263,5 +266,63 @@ describe("what it says it is doing", () => {
 		assert.match(reasons.tag, /already tags this commit/);
 		assert.match(reasons.pushTag, /push v9\.9\.9/);
 		assert.match(reasons.createRelease, /create the GitHub release/);
+	});
+});
+
+/**
+ * Issue #18: a version describes the package. A build identical to the previous release is refused,
+ * because a new number for it costs an Elgato review and tells users something changed.
+ */
+describe("a build that is the previous release again", () => {
+	const SAME = { ...FRESH, previousContentId: BUILT };
+
+	it("is refused, and the refusal names the version it repeats and the way past it", () => {
+		const { blocked, todo } = plan(SAME);
+		assert.match(blocked ?? "", /byte for byte what v9\.9\.8 shipped/);
+		assert.match(blocked ?? "", /--allow-identical/);
+		assert.deepEqual(todo, ["pushBranch"], "the branch push survives this refusal like every other");
+	});
+
+	it("is cut when a reason is given", () => {
+		const { blocked, todo } = plan({ ...SAME, identicalReason: "Elgato rejected 9.9.8 on its images" });
+		assert.equal(blocked, null);
+		assert.deepEqual(todo, ["tag", "pushBranch", "pushTag", "createRelease"]);
+	});
+
+	it("does not stop a build that differs (positive control)", () => {
+		assert.equal(plan(FRESH).blocked, null);
+	});
+
+	it("is not checked when the previous release could not be read, rather than refused", () => {
+		assert.equal(plan({ ...SAME, previousContentId: null }).blocked, null);
+	});
+
+	it("is not checked for a first release, which has nothing before it", () => {
+		assert.equal(plan({ ...SAME, previousVersion: null }).blocked, null);
+	});
+
+	it("leaves a second run over a release already made idempotent", () => {
+		const { blocked, todo } = plan({ ...PUBLISHED, previousContentId: BUILT });
+		assert.equal(blocked, null);
+		assert.deepEqual(todo, ["pushBranch"]);
+	});
+});
+
+describe("previousVersion", () => {
+	const TAGS = ["v5.0.1", "v5.0.0", "v4.10.0", "v4.9.2", "v0.6.0", "board-1", "v6.0.0-rc.1"];
+
+	it("takes the newest version below this one, comparing numbers, not text", () => {
+		assert.equal(previousVersion(TAGS, "5.0.0"), "4.10.0");
+		assert.equal(previousVersion(TAGS, "5.0.2"), "5.0.1");
+	});
+
+	it("never takes this version, or a newer one", () => {
+		assert.equal(previousVersion(TAGS, "5.0.1"), "5.0.0");
+		assert.equal(previousVersion(TAGS, "4.9.2"), "0.6.0");
+	});
+
+	it("answers null when nothing is older", () => {
+		assert.equal(previousVersion(TAGS, "0.6.0"), null);
+		assert.equal(previousVersion([], "1.0.0"), null);
 	});
 });

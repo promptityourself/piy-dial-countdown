@@ -21,6 +21,17 @@ anybody only in 4.1.0.
 
 ## [Unreleased]
 
+### Internal
+
+- **`npm run release` refuses to cut a version that ships nothing.** It compares the new build's
+  content id with the previous release's asset, and refuses when they are the same.
+  `--allow-identical "<reason>"` cuts it anyway and puts the reason on the page. With no network the
+  comparison says *not checked*.
+  ([#18](https://github.com/promptityourself/piy-dial-countdown/issues/18))
+
+- **`npm run release` refuses an argument it does not know.** It used to ignore one, so a typo in
+  `--no-publish` ran a real release.
+
 ## [5.0.1] — 2026-12-09
 
 ### Fixed

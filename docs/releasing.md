@@ -103,6 +103,12 @@ node tools/package-id.mjs com.promptityourself.dial-it-countdown.streamDeckPlugi
 Two identical **content ids** mean nothing shipped, so there is no release to cut. `--list` prints
 every file's own hash when they differ and the question is which.
 
+**`npm run release` asks this itself** and refuses to cut a version whose content id is the previous
+release's (issue #18). It is a refusal, not a warning, because the next step tags and publishes. The
+way past it is `--allow-identical "<reason>"`, and the reason goes on the page: the same plugin under
+a new number is right after Elgato rejects a submission on its metadata, not its code. With no
+network the comparison says *not checked* and does not block.
+
 ### Why a content id and not `sha256sum` on the package
 
 Because **the package's own hash is not reproducible, and cannot be made so.** `streamdeck pack`
@@ -244,6 +250,7 @@ the page are notes to paste.
 | `--no-publish` | Run everything and touch nothing outward-facing. |
 | `--version <v>` | Read another version's changelog entry, to see the notes it would produce. **Implies `--no-publish`** — see below. |
 | `--out <dir>` | Put the page somewhere other than the shared drive. |
+| `--allow-identical "<reason>"` | Cut a version even though the plugin is the previous release's, byte for byte. The reason is required and goes on the page. |
 
 `--version` is an inspection flag and is forced read-only, because it stopped being harmless the day
 `publish` started tagging. It was added when this tool only wrote a page, where naming another

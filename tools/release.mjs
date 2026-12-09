@@ -7,6 +7,7 @@
  *   npm run release -- --no-publish  # run everything, touch nothing outward-facing
  *   npm run release -- --version <v> # read another version's notes; implies --no-publish
  *   npm run release -- --out <dir>   # put the page somewhere other than the shared drive
+ *   npm run release -- --allow-identical "<reason>"  # cut it although the plugin is the last release's
  *
  * Only the first of those can publish. `--no-gates` reuses the package already on disk, so it may
  * refresh the page and it may push the branch, but anything that cuts a release is withheld — see
@@ -82,7 +83,7 @@ import { fileURLToPath } from "node:url";
 
 import { gitState } from "./git-state.mjs";
 import { contentId } from "./package-id.mjs";
-import { plan } from "./publish-plan.mjs";
+import { plan, previousVersion } from "./publish-plan.mjs";
 import {
 	changelogSection,
 	fitNotes,
@@ -107,6 +108,25 @@ const value = (name, fallback) => {
 	return at === -1 || at === args.length - 1 ? fallback : args[at + 1];
 };
 
+/**
+ * **An argument this tool does not know is refused**, before anything runs. It used to be ignored, so a
+ * typo in `--no-publish` — or one quoted string holding two flags — ran a real release that tags and
+ * publishes.
+ */
+const SWITCHES = ["no-gates", "no-publish"];
+const TAKES_VALUE = ["version", "out", "allow-identical"];
+for (let at = 0; at < args.length; at += 1) {
+	const name = args[at].startsWith("--") ? args[at].slice(2) : null;
+	if (name !== null && TAKES_VALUE.includes(name)) {
+		at += 1;
+	} else if (name === null || !SWITCHES.includes(name)) {
+		console.error(
+			`release: unknown argument ${JSON.stringify(args[at])} — nothing was run. Known: ${[...SWITCHES, ...TAKES_VALUE].map((f) => `--${f}`).join(" ")}`
+		);
+		process.exit(2);
+	}
+}
+
 const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
 const version = value("version", pkg.version);
 
@@ -120,6 +140,16 @@ const version = value("version", pkg.version);
  * through and be released. A flag whose only use is inspection must not be able to publish.
  */
 const inspecting = version !== pkg.version;
+
+/**
+ * Why a build identical to the previous release is cut anyway, or `null` (issue #18). A reason is
+ * required, and it goes on the page: an override with nothing to say is how a gate is worked around.
+ */
+const identicalReason = flag("allow-identical") ? value("allow-identical", "") : null;
+if (identicalReason !== null && (identicalReason.trim() === "" || identicalReason.startsWith("--"))) {
+	console.error('--allow-identical needs a reason: --allow-identical "<why the same plugin ships again>"');
+	process.exit(2);
+}
 const today = new Date().toISOString().slice(0, 10);
 
 /**
@@ -257,6 +287,42 @@ function publishedContentId() {
 }
 
 /**
+ * The newest release below this version and its asset's content id (issue #18).
+ *
+ * Asked only while this version is unreleased: after that the comparison decides nothing. Any failure
+ * answers `contentId: null`, which the plan reads as *not checked*, never as a refusal.
+ *
+ * @returns {{ version: string | null, contentId: string | null }}
+ */
+function previousRelease() {
+	const listed = run(
+		"gh",
+		"release",
+		"list",
+		"--limit",
+		"100",
+		"--exclude-drafts",
+		"--json",
+		"tagName",
+		"-q",
+		".[].tagName"
+	);
+	const before = listed === null ? null : previousVersion(listed.split("\n"), version);
+	if (before === null) {
+		return { version: null, contentId: null };
+	}
+
+	const into = resolve(logDir, "previous");
+	mkdirSync(into, { recursive: true });
+	const got = spawnSync("gh", ["release", "download", `v${before}`, "-p", PACKAGE, "-D", into, "--clobber"], {
+		cwd: ROOT,
+		encoding: "utf8"
+	});
+	const asset = resolve(into, PACKAGE);
+	return { version: before, contentId: got.status === 0 && existsSync(asset) ? contentId(readFileSync(asset)) : null };
+}
+
+/**
  * Gathers the state the plan is decided from.
  *
  * `gh` and the network can be absent — every other step here is local by design — so this reports
@@ -274,6 +340,7 @@ function survey() {
 	// repository — it was inline here, untested, and wrong about the remote tag for every tag this
 	// tool cuts.
 	const { branch, ...local } = gitState(ROOT, version);
+	const previous = releaseExists ? { version: null, contentId: null } : previousRelease();
 
 	return {
 		reachable,
@@ -284,7 +351,10 @@ function survey() {
 			gatesPassed,
 			releaseExists,
 			releaseContentId: releaseExists ? publishedContentId() : null,
-			builtContentId: id
+			builtContentId: id,
+			previousVersion: previous.version,
+			previousContentId: previous.contentId,
+			identicalReason
 		}
 	};
 }
@@ -386,6 +456,33 @@ if (published.blocked !== null) {
 	console.log(`  ✔ publish        already published, and the same plugin as this build`);
 } else {
 	console.log(`  ✔ publish        ${published.did.join(", ")}`);
+}
+
+/**
+ * What the comparison with the previous release found, in one line for the console and the page.
+ * `null` when it was not asked: this version was already released, or nothing was surveyed.
+ */
+const sameAsPrevious = (() => {
+	const st = surveyed?.state;
+	if (st === undefined || st.releaseExists) {
+		return null;
+	}
+	if (st.previousVersion === null) {
+		return "no earlier release to compare with";
+	}
+	if (st.previousContentId === null) {
+		return `not checked: the v${st.previousVersion} asset could not be read`;
+	}
+	if (st.previousContentId !== id) {
+		return `differs from v${st.previousVersion}, so this version ships a changed plugin`;
+	}
+	return identicalReason === null
+		? `the same plugin as v${st.previousVersion}`
+		: `the same plugin as v${st.previousVersion}, cut anyway: ${identicalReason}`;
+})();
+
+if (sameAsPrevious !== null) {
+	console.log(`  previous         ${sameAsPrevious}`);
 }
 
 // ── The page ─────────────────────────────────────────────────────────────────
@@ -524,6 +621,7 @@ ${
 <table>
 	<tr><td><strong>content id</strong><br><span class="hint">what plugin this is — reproducible</span></td><td class="sha">${id}</td></tr>
 	<tr><td><strong>file sha256</strong><br><span class="hint">what file this is — changes on every pack</span></td><td class="sha">${sha}</td></tr>
+	${sameAsPrevious === null ? "" : `<tr><td><strong>previous release</strong><br><span class="hint">does this version ship anything new</span></td><td>${escape(sameAsPrevious)}</td></tr>`}
 	<tr><td><strong>published</strong></td><td>${
 		published.blocked === null
 			? `<span style="color:#4ade80">\u2714</span> tag, push and GitHub release are done, and the release carries this same plugin${
