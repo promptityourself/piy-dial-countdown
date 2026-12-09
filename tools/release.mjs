@@ -485,6 +485,23 @@ if (sameAsPrevious !== null) {
 	console.log(`  previous         ${sameAsPrevious}`);
 }
 
+// ── The website ──────────────────────────────────────────────────────────────
+
+/**
+ * dialitcountdown.com builds its news from the changelog, so a published version deploys the site
+ * and the post for it goes live with the GitHub release. Only after a complete publish: a run that
+ * stopped short has no release for the news to point at.
+ */
+const SITE_ORIGIN = "https://dialitcountdown.com";
+const newsUrl = `${SITE_ORIGIN}/news/version-${version.replaceAll(".", "-")}/`;
+const site =
+	published.blocked !== null
+		? { ok: false, why: `not deployed: ${published.blocked}` }
+		: run("npm", "run", "site:deploy") === null
+			? { ok: false, why: "site:deploy failed: run `npm run site:deploy` alone to see why" }
+			: { ok: true, why: newsUrl };
+console.log(`  ${site.ok ? "\u2714" : "\u2718"} website        ${site.why}`);
+
 // ── The page ─────────────────────────────────────────────────────────────────
 
 /** `promptityourself/piy-dial-countdown` → `pro-piy-dial-countdown`, the shared drive's own layout. */
@@ -630,6 +647,11 @@ ${
 						: ` \u2014 this run did: ${escape(published.did.join(", "))}`
 				}`
 			: `<span style="color:#f87171">\u2718</span> not published \u2014 ${escape(published.blocked)}`
+	}</td></tr>
+	<tr><td><strong>website news</strong></td><td>${
+		site.ok
+			? `<span style="color:#4ade80">\u2714</span> <a href="${newsUrl}">${newsUrl}</a>`
+			: `<span style="color:#f87171">\u2718</span> ${escape(site.why)}`
 	}</td></tr>
 </table>
 <p class="hint"><strong>Two hashes, two questions.</strong> The content id is a hash over every file inside the package, ignoring timestamps \u2014 the same source always gives the same id, so it answers <em>is this the same plugin</em>. The file's own sha256 changes on every pack, because <code>streamdeck pack</code> stamps the moment of packing into all 21 entries; it answers only <em>is this the same file I uploaded</em>. The <code>.streamDeckPlugin</code> is gitignored, so this copy and the release asset are the only ones that exist.</p>`

@@ -3,3 +3,6 @@ node_modules/
 com.promptityourself.dial-it-countdown.sdPlugin/bin/
 logs/
 *.log
+site/dist/
+site/.build/
+.wrangler/

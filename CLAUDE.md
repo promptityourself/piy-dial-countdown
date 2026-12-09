@@ -14,6 +14,7 @@ behaves is [docs/how-it-works.md](docs/how-it-works.md), what changed is
 | `npm run demo` | scripted pass over a real socket against the **built** plugin (~130s) |
 | `npm run mock` | drive the plugin by keyboard, no hardware |
 | `npm run release` | every gate, then tags, pushes and creates the GitHub release; writes the hand-over page |
+| `npm run site:deploy` | build dialitcountdown.com and put it on Cloudflare Pages (release runs it too) |
 | `npm run release -- --no-publish` | the same, touching nothing outward-facing |
 
 There is no hardware on this box. `test/actions-live.test.ts` drives the two action subclasses
@@ -32,6 +33,7 @@ it after touching anything in `src/actions/`.
 - `com.promptityourself.dial-it-countdown.sdPlugin/` — what ships: manifest, `bin/`, `imgs/`, `layouts/`,
   `sounds/`, `ui/`. Everything else in the repo is not packaged.
 - `…sdPlugin/ui/dial-countdown.html` — the property inspector, a plain page with inline JS.
+- `site/` — the website, dialitcountdown.com. Not packaged. [docs/website.md](docs/website.md).
 - `tools/` — release, icons, mock host. Typechecked; JSDoc types required where a test imports one.
 
 ## Constraints

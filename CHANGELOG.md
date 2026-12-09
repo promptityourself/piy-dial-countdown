@@ -23,6 +23,12 @@ anybody only in 4.1.0.
 
 ### Internal
 
+- **The website, dialitcountdown.com.** It lives in `site/` and is not part of the plugin package.
+  The home page has a working dial and key that run the plugin's own code in the browser. The news
+  is this changelog: one post per version from 5.0.0 on, without the *Internal* notes.
+  `npm run site:build` builds it, `npm run site:deploy` puts it on Cloudflare Pages, and
+  `npm run release` deploys it after each published version.
+
 - **`npm run release` refuses to cut a version that ships nothing.** It compares the new build's
   content id with the previous release's asset, and refuses when they are the same.
   `--allow-identical "<reason>"` cuts it anyway and puts the reason on the page. With no network the

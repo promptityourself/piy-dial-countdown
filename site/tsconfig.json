@@ -1,0 +1,18 @@
+{
+	"$comment": "The site's demo runs in a browser: DOM types, and the plugin's pure modules it imports.",
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
+		"types": ["node"],
+		"noEmit": false
+	},
+	"include": [
+		"demo.ts",
+		"buffer-shim.ts",
+		"../src/countdown.ts",
+		"../src/frame.ts",
+		"../src/gestures.ts",
+		"../src/render.ts",
+		"../src/settings.ts"
+	]
+}

@@ -20,6 +20,9 @@ export default tseslint.config(
 	{
 		ignores: [
 			"com.promptityourself.dial-it-countdown.sdPlugin/bin/**",
+			// The website's build output: the demo bundle and the pages, both made from checked sources.
+			"site/.build/**",
+			"site/dist/**",
 			// Vendored third party, shipped as its author wrote it.
 			"com.promptityourself.dial-it-countdown.sdPlugin/ui/sdpi-components.js"
 		]
@@ -59,6 +62,28 @@ export default tseslint.config(
 			],
 			"@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }]
 		}
+	},
+
+	{
+		// The website's try-it demo runs in a browser, against the plugin's own pure modules.
+		files: ["site/**/*.ts"],
+		extends: [tseslint.configs.recommendedTypeChecked],
+		languageOptions: {
+			globals: globals.browser,
+			parserOptions: {
+				project: ["./site/tsconfig.json"],
+				tsconfigRootDir: import.meta.dirname
+			}
+		},
+		rules: {
+			"@typescript-eslint/no-floating-promises": ["error", { ignoreVoid: true }]
+		}
+	},
+
+	{
+		// Cloudflare Pages functions run in a Worker, which has the service worker globals.
+		files: ["site/functions/**/*.js"],
+		languageOptions: { sourceType: "module", globals: globals.serviceworker }
 	},
 
 	{

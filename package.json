@@ -17,7 +17,9 @@
 		"release": "node tools/release.mjs",
 		"mock": "node tools/mock-host.mjs",
 		"demo": "node tools/mock-host.mjs --demo",
-		"icons": "node --import ./test/ts-resolve.mjs tools/make-icons.mjs"
+		"icons": "node --import ./test/ts-resolve.mjs tools/make-icons.mjs",
+		"site:build": "rollup -c site/rollup.config.mjs && node site/build.mjs",
+		"site:deploy": "npm run site:build && cd site && wrangler pages deploy dist --project-name dialitcountdown --branch main --commit-dirty=true"
 	},
 	"devDependencies": {
 		"@elgato/cli": "^1.8.0",
@@ -32,11 +34,13 @@
 		"eslint": "^9.39.5",
 		"eslint-config-prettier": "^10.1.8",
 		"globals": "^17.11.0",
+		"marked": "^18.4.1",
 		"prettier": "^3.9.6",
 		"rollup": "^4.0.2",
 		"tslib": "^2.6.2",
 		"typescript": "^5.2.2",
 		"typescript-eslint": "^8.68.0",
+		"wrangler": "^4.172.1",
 		"ws": "^8.18.0"
 	},
 	"dependencies": {

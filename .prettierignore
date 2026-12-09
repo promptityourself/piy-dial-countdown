@@ -9,3 +9,7 @@ package-lock.json
 # Prose. Prettier rewrites *emphasis* as _emphasis_ and re-pads every table, which is churn in a
 # repo where the documentation is written rather than generated.
 *.md
+
+# The website build output.
+site/.build/
+site/dist/
