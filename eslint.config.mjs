@@ -87,6 +87,12 @@ export default tseslint.config(
 	},
 
 	{
+		// Plain scripts the site serves as they are.
+		files: ["site/static/**/*.js"],
+		languageOptions: { sourceType: "module", globals: globals.browser }
+	},
+
+	{
 		files: ["**/*.mjs"],
 		languageOptions: {
 			ecmaVersion: "latest",

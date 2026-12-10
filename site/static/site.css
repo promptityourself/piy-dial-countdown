@@ -345,3 +345,31 @@ a.card:hover {
 		gap: 14px;
 	}
 }
+
+/* the consent banner, as on promptityourself.com */
+.consent {
+	position: fixed;
+	left: 16px;
+	right: 16px;
+	bottom: 16px;
+	max-width: 560px;
+	margin: 0 auto;
+	background: var(--white);
+	color: var(--ink);
+	border: 2px solid var(--blue);
+	border-radius: 12px;
+	padding: 16px 20px;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+	z-index: 10;
+}
+.consent[hidden] {
+	display: none;
+}
+.consent p {
+	margin: 0 0 12px;
+}
+.consent .buttons {
+	display: flex;
+	gap: 12px;
+	margin: 0;
+}

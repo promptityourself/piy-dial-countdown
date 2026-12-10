@@ -28,6 +28,8 @@ anybody only in 4.1.0.
   is this changelog: one post per version from 5.0.0 on, without the *Internal* notes.
   `npm run site:build` builds it, `npm run site:deploy` puts it on Cloudflare Pages, and
   `npm run release` deploys it after each published version.
+  It counts visits with Google Analytics (`G-W64D6YXV4M`, #25). In the EEA, the UK and Switzerland
+  it asks first, as promptityourself.com does.
 
 - **`npm run release` refuses to cut a version that ships nothing.** It compares the new build's
   content id with the previous release's asset, and refuses when they are the same.

@@ -24,6 +24,12 @@ The site lives in `site/`. It is not part of the plugin package and does not cha
 - **The news is `CHANGELOG.md`.** Each `## [x.y.z]` section from 5.0.0 on is a post, without its
   `### Internal` part. Long dashes become hyphens, because the brand forbids them.
   `test/site.test.ts` holds these rules.
+- **Google Analytics only with consent where the law asks for it** (#25, for piy-social's stats
+  report). `site/functions/api/region.js` answers `{ask}` from Cloudflare's country: the EEA, the
+  UK, Switzerland and an unknown country get the banner first. `site/static/analytics.js` then
+  loads `G-W64D6YXV4M`, or does not. It never counts an automated browser (`navigator.webdriver`),
+  or a browser that has visited any page with `?me=1` (`?me=0` undoes it). `/privacy/` says all
+  this and has an *Ask me again* button. Cloudflare Web Analytics is on too, with no code here.
 - **The demo is the plugin's own code**: `Countdown`, `dialFeedback`, `keyFace`. The few rules it
   copies from `src/actions/` are named in `site/demo.ts`. `site/buffer-shim.ts` gives the browser
   the one `Buffer` call that `asDataUri` makes.

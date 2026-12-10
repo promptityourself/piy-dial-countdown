@@ -165,9 +165,11 @@ ${jsonLd === null ? "" : `<script type="application/ld+json">${JSON.stringify(js
 ${body}
 </main>
 <footer class="foot"><div class="wrap">
-<p class="links"><a href="${DOWNLOAD}">Download</a> <a href="${MARKETPLACE}">Elgato Marketplace</a> <a href="${GITHUB}">Source code</a> <a href="/news/rss.xml">News feed</a></p>
+<p class="links"><a href="${DOWNLOAD}">Download</a> <a href="${MARKETPLACE}">Elgato Marketplace</a> <a href="${GITHUB}">Source code</a> <a href="/news/rss.xml">News feed</a> <a href="/privacy/">Privacy</a></p>
 <a class="made" href="${escapeHtml(link)}"><img src="${escapeHtml(footer.tile)}" alt="" height="28" width="28">${escapeHtml(footer.text)}</a>
 </div></footer>
+<div class="consent" id="consent" hidden><p>May I count your visit with Google Analytics? It tells me which pages people read. No ads. <a href="/privacy/">Privacy</a></p><p class="buttons"><button type="button" class="btn" data-analytics="granted">Yes</button><button type="button" class="btn ghost" data-analytics="denied">No</button></p></div>
+<script type="module" src="/analytics.js"></script>
 ${scripts}
 </body>
 </html>
@@ -328,6 +330,7 @@ export async function build() {
 	const posts = [...changelogPosts(changelog), ...own].sort((a, b) => b.date.localeCompare(a.date));
 	const uses = await markdownDir(path.join(SITE, "uses"));
 	const help = parsePage(await readFile(path.join(SITE, "help.md"), "utf8"));
+	const privacy = parsePage(await readFile(path.join(SITE, "privacy.md"), "utf8"));
 
 	await rm(DIST, { recursive: true, force: true });
 	await mkdir(DIST, { recursive: true });
@@ -406,6 +409,18 @@ export async function build() {
 		})
 	);
 	pages.push("/help/");
+
+	await write(
+		"privacy/index.html",
+		article({
+			brand,
+			title: privacy.meta.title,
+			description: privacy.meta.description,
+			canonical: "/privacy/",
+			html: marked.parse(privacy.body)
+		})
+	);
+	pages.push("/privacy/");
 
 	await write(
 		"404.html",
