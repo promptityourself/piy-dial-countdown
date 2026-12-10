@@ -17,3 +17,7 @@ I count visits with Google Analytics. It tells me which pages people read. No ad
 The site also uses Cloudflare Web Analytics. It sets no cookies and counts page views only.
 
 <p><button type="button" class="btn ghost" data-consent-reset>Ask me again</button></p>
+
+## Reports
+
+The **Report a problem** form sends what you write, and the screenshot if you add one, to promptityourself.com. It asks for no name and no address. How those reports are kept: [Reports, on the Prompt It Yourself privacy page](https://promptityourself.com/privacy/#reports).

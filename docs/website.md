@@ -19,8 +19,11 @@ The site lives in `site/`. It is not part of the plugin package and does not cha
 - **The brand is read live** from `https://promptityourself.com/api/brand.json` at every build: the
   colours, the footer line and tile, the link with its UTM tags, and the one contact address. No
   copy is kept here. A build fails if that file loses a field the site reads.
-- **No contact form.** The brand allows one contact address, `words.contact` in `brand.json`, and
-  no other address, form or phone number.
+- **One form only: the shared report form** (`words.report` in `brand.json`, #26). Every page
+  loads its script with this site's `utm` name from `words.projects`; any `data-piy-report`
+  element opens it (the footer, and the help page). No form or report store of our own. The one
+  contact address is `words.contact`. Open reports:
+  `https://promptityourself.com/api/reports?project=dialitcountdown`, key `td-pw get piy-reports key`.
 - **The news is `CHANGELOG.md`.** Each `## [x.y.z]` section from 5.0.0 on is a post, without its
   `### Internal` part. Long dashes become hyphens, because the brand forbids them.
   `test/site.test.ts` holds these rules.

@@ -125,12 +125,13 @@ async function markdownDir(dir) {
 
 function css(brand) {
 	const colour = Object.fromEntries(brand.colours.map((c) => [c.name.toLowerCase().replace(/\s+/g, "-"), c.hex]));
-	return `:root{--amber:${colour.amber};--blue:${colour.blue};--ink:${colour.ink};--white:${colour.white};--grey:${colour["light-grey"]}}\n`;
+	return `:root{--amber:${colour.amber};--blue:${colour.blue};--ink:${colour.ink};--white:${colour.white};--grey:${colour["light-grey"]};--piy-report-accent:${colour.blue}}\n`;
 }
 
 function layout({ brand, title, description, canonical, body, jsonLd = null, scripts = "" }) {
 	const footer = brand.words.footer;
 	const link = brand.words.link.example;
+	const project = brand.words.projects.find((p) => p.url === `${ORIGIN}/`).utm;
 	const fullTitle = title === NAME ? `${NAME}: ${LINE}` : `${title} | ${NAME}`;
 	return `<!DOCTYPE html>
 <html lang="en">
@@ -155,6 +156,7 @@ function layout({ brand, title, description, canonical, body, jsonLd = null, scr
 <link rel="stylesheet" href="/brand.css">
 <link rel="stylesheet" href="/site.css">
 ${jsonLd === null ? "" : `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`}
+<script src="${escapeHtml(brand.words.report.script)}" data-project="${escapeHtml(project)}" defer></script>
 </head>
 <body>
 <header class="bar"><div class="wrap">
@@ -165,7 +167,7 @@ ${jsonLd === null ? "" : `<script type="application/ld+json">${JSON.stringify(js
 ${body}
 </main>
 <footer class="foot"><div class="wrap">
-<p class="links"><a href="${DOWNLOAD}">Download</a> <a href="${MARKETPLACE}">Elgato Marketplace</a> <a href="${GITHUB}">Source code</a> <a href="/news/rss.xml">News feed</a> <a href="/privacy/">Privacy</a></p>
+<p class="links"><a href="${DOWNLOAD}">Download</a> <a href="${MARKETPLACE}">Elgato Marketplace</a> <a href="${GITHUB}">Source code</a> <a href="/news/rss.xml">News feed</a> <a href="/privacy/">Privacy</a> <button type="button" class="linkbtn" data-piy-report>Report a problem</button></p>
 <a class="made" href="${escapeHtml(link)}"><img src="${escapeHtml(footer.tile)}" alt="" height="28" width="28">${escapeHtml(footer.text)}</a>
 </div></footer>
 <div class="consent" id="consent" hidden><p>May I count your visit with Google Analytics? It tells me which pages people read. No ads. <a href="/privacy/">Privacy</a></p><p class="buttons"><button type="button" class="btn" data-analytics="granted">Yes</button><button type="button" class="btn ghost" data-analytics="denied">No</button></p></div>
@@ -310,12 +312,20 @@ function contact(brand) {
 	const email = brand.words.contact.email;
 	return `
 <h2 id="contact">Write to us</h2>
-<p>A question, a problem, or an idea for a new feature: send an email to <a href="mailto:${escapeHtml(email)}?subject=Dial%20It%20Countdown">${escapeHtml(email)}</a>. Say that it is about ${NAME}.</p>`;
+<p>Something does not work, or you want a new feature? Tell us here, with a screenshot if it helps:</p>
+<p class="cta"><button type="button" class="btn" data-piy-report>Report a problem</button><button type="button" class="btn ghost" data-piy-report="request">Ask for a feature</button></p>
+<p>The form asks for no address. If you want an answer, send an email to <a href="mailto:${escapeHtml(email)}?subject=Dial%20It%20Countdown">${escapeHtml(email)}</a>. Say that it is about ${NAME}.</p>`;
 }
 
 export async function build() {
 	const brand = await (await fetch(BRAND_URL)).json();
-	if (!Array.isArray(brand.colours) || brand.words?.footer === undefined || brand.words?.contact?.email === undefined) {
+	if (
+		!Array.isArray(brand.colours) ||
+		brand.words?.footer === undefined ||
+		brand.words?.contact?.email === undefined ||
+		brand.words?.report?.script === undefined ||
+		!brand.words?.projects?.some((p) => p.url === `${ORIGIN}/`)
+	) {
 		throw new Error(`${BRAND_URL} does not have the shape this build reads`);
 	}
 

@@ -30,6 +30,8 @@ anybody only in 4.1.0.
   `npm run release` deploys it after each published version.
   It counts visits with Google Analytics (`G-W64D6YXV4M`, #25). In the EEA, the UK and Switzerland
   it asks first, as promptityourself.com does.
+  Every page has the shared Prompt It Yourself report form (#26): *Report a problem* in the footer,
+  and *Report a problem* and *Ask for a feature* on the help page.
 
 - **`npm run release` refuses to cut a version that ships nothing.** It compares the new build's
   content id with the previous release's asset, and refuses when they are the same.
