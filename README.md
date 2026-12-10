@@ -102,12 +102,6 @@ every push — plus a build and a `streamdeck validate`, which `check` deliberat
 they are slower and only matter before a release. Chromium is installed there, so the browser suite is
 never quietly skipped.
 
-Two of those deserve a note. **`npm run typecheck` uses `tsconfig.test.json`, not `tsconfig.json`** —
-the latter covers `src/` only, because that is what rollup bundles, and for a long time it meant the
-tests were stripped of their types without anything checking them. **Prettier does not touch
-Markdown**: it rewrites `*emphasis*` as `_emphasis_` and re-pads every table, which is churn in a repo
-where the prose is written rather than generated.
-
 `tools/mock-host.mjs` impersonates the Stream Deck application. A plugin is only a Node process launched with `-port`, `-pluginUUID`, `-registerEvent` and `-info` that connects back to `ws://127.0.0.1:<port>`, so the harness plays that role: it spawns the built plugin, answers the registration handshake, sends real dial events, and draws whatever comes back on the touchscreen. That covers everything except how the screen actually looks.
 
 The plugin process is launched with its `.sdPlugin` directory as the working directory — the SDK resolves `manifest.json` and its log directory from `process.cwd()`, and exits immediately if launched from anywhere else.
@@ -126,28 +120,7 @@ npm run watch                                       # rebuild + restart on save
 npm run release          # check, build, pack, validate, demo, tag, push, publish, verify, page
 ```
 
-One command, in one order, every time — because commands typed by hand end up in a different order
-each time. It runs `npm run check`, the version check against the tag, the build, `streamdeck pack`
-(paired with `prettier`, since pack rewrites the manifest on its way past and that is how v3.1.0 was
-tagged on a red build), `streamdeck validate` and the demo pass against the built plugin — then
-**tags, pushes, creates the GitHub release, and downloads the published asset back to check it is
-this same build.**
-
-That last part is one step rather than two on purpose. **A pushed tag is not a release**: they are
-separate acts on separate systems with nothing linking them, a tag with no release looks identical to
-every other tag, and v3.2.0 reached Marketplace with none behind it. Doing both together closes the
-gap by construction rather than by remembering.
-
-It is **idempotent** — a plan computed from the current state, where each act happens only if it has
-not happened — so running it again does nothing, and a half-finished publish is fixed by running the
-same command. It **refuses rather than forces**: a dirty tree, a tag already naming a different
-commit, or a published release carrying a different build each stop it with the reason. The one thing
-left by hand is the Marketplace submission, which has no API; the page it writes carries the notes to
-paste.
-
-**[docs/releasing.md](docs/releasing.md)** is the whole policy, and the one rule it turns on is this: *the version number describes the `.streamDeckPlugin` file and nothing else*. Repo-only work — tests, docs, tooling — lands in [CHANGELOG.md](CHANGELOG.md) under *Unreleased* and rides the next real release, because the number is what the Stream Deck application shows the user and every Marketplace version is a human review.
-
-The version lives in three places in three formats — `1.1.0`, `1.1.0.0`, `v1.1.0` — and they have drifted before: the manifest sat at `0.1.0.0` through nine releases, so the application reported the same version whichever build was installed, which is the one question it is asked. `npm run version:check` is what now stops that.
+**[docs/releasing.md](docs/releasing.md)** is the whole policy: what the command does and refuses, when a change is a release, and the Marketplace step that stays by hand.
 
 ## How it fits together
 

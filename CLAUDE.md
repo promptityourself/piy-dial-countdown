@@ -38,18 +38,15 @@ it after touching anything in `src/actions/`.
 
 ## Constraints
 
-These are load-bearing and a tidy-up would undo them. The full list with reasons is in the README
-under *How it fits together*; the short version:
+These are load-bearing and a tidy-up would undo them. The README's *How it fits together* holds
+the code constraints with their reasons (data-URI `setImage`, `normaliseSettings`, the 2 s frame
+re-assert, `tsc` in `test/ts-resolve.mjs`, the inspector's own copy of the clamps, sounds from
+`process.cwd()`). Read it before you simplify any of those. Not there:
 
 - **Never change the plugin or action UUIDs.** A Marketplace identifier stays reserved after a
   listing is deleted, and changing one orphans every existing install. 5.0.0 moved to
   `com.promptityourself.dial-it-countdown` on a new listing, as a new plugin; `docs/releasing.md`
   has all three UUIDs and why.
-- `setImage` takes a **data URI**, never raw SVG markup.
-- Settings arriving from any build go through `normaliseSettings`; nothing else reads them raw.
-- Frames are re-asserted every 2 s. Awaiting `setFeedbackLayout` does not help.
-- `test/ts-resolve.mjs` compiles with **`tsc`, not Node's type stripping** — stripping leaves
-  `@action` decorators standing. Keep it; it is what makes the action subclasses importable.
 - **Nothing on this box can make a sound.** `playSound` finds no player on Linux and returns `null`,
   so no alert ever rings — not in the suite and not in `npm run demo`. Everything downstream of a
   ringing alert is reachable only by faking the player at the `play()` seam. Say this out loud when
@@ -57,9 +54,6 @@ under *How it fits together*; the short version:
 - **Whether the user can see something is a claim about the frame, not about a flag.** Assert it
   against what `dialFeedback` / `keyFace` return. A flag that nothing renders is how 4.1.0 shipped
   a ringing state with nothing on screen.
-- The property inspector holds its own copy of the settings shape and clamps. If you change one in
-  `src/settings.ts`, change it there too — `test/inspector.test.ts` asserts they agree.
-- `src/sound.ts` resolves bundled sounds from `process.cwd()`.
 
 ## Tests
 
@@ -70,7 +64,7 @@ under *How it fits together*; the short version:
   `driver(t)` and `appear(…, t)` in `actions.test.ts`, `appearDial(t, …)` / `appearKey(t, …)` in
   `actions-live.test.ts`. They register the teardown for you. Never tear down at the end of the body: a
   failing assertion throws before that line, so the run hangs exactly when it had something to
-  report. That cost a 15-minute CI job and the assertion behind it on 2026-09-21.
+  report.
 - A guard is not proven by a green test. Break the code and confirm the test goes red — several
   tests here have been found asserting nothing, and two were asserting the wrong behaviour outright.
 - Keep a **positive control** beside any test of an absence, or it passes just as well when the
@@ -82,8 +76,8 @@ under *How it fits together*; the short version:
 asserts it. A change that does not alter the packaged plugin is not a release — it goes under
 *Unreleased* in the changelog. **Cut the release without being asked** — `npm run release`, no flag,
 which tags, pushes and creates the GitHub release — then hand over the link to the page it wrote.
-The Marketplace form is the only step that is his. His call, 2026-09-21; `docs/releasing.md` →
-*Run all five, and do not wait to be asked* has the reasoning and what it replaced.
+The Marketplace form is the only step that is his. `docs/releasing.md` → *Run all five, and do not
+wait to be asked* has the reasoning.
 
 ## Cross-repo
 

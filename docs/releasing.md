@@ -178,14 +178,9 @@ So run steps 1 to 5: `npm run release`, no flag. It runs every gate, writes the 
 `work-url` of that page. **Step 6 is his** — the Marketplace form is the only part of this that
 cannot be done from here.
 
-That is a decision, not an oversight, and it reversed an earlier one. This section used to say
-*stop after step 4 and wait*, on the grounds that a version number spent on a design that comes
-back changed is wasted — which had just happened, and is why v4.0.0 sits in the changelog with no
-tag. The reversal is his, on 2026-09-21: *"pls always publish and push I will do the rest"*. The
-waste is real and he has priced it. A version number is cheap; a round trip through the one person
-who can test anything is not.
+A version number is cheap; a round trip through the one person who can test anything is not.
 
-What the old rule was protecting is still protected, by `publish` rather than by asking. It refuses
+`publish`, not a question, is the guard. It refuses
 a dirty tree, a tag that already names a different commit, a tag someone else pushed, and a
 published release carrying a different build; nothing is tagged unless every gate passed in that
 same invocation. What it cannot judge is whether the design is right — so if a release turns out to
@@ -281,16 +276,11 @@ reads as done, still comes out green because it has nothing left to cut.
 
 ### The plan is only as right as the state it is given
 
-`tools/publish-plan.mjs` is pure and every refusal in it is covered, and that was not enough. The
-remote tag was read with `git ls-remote --tags origin "v<version>^{}"`, and `^{}` matches only the
-peeled ref an **annotated** tag has — while `publish` cuts lightweight ones with `git tag`. So the
-answer was always empty, the plan always read "no tag on the remote", and the refusal for a version
-someone else had already cut was unreachable. Every test passed, because a pure function cannot be
-wrong about a value it is handed.
-
-Gathering that state now lives in `tools/git-state.mjs`, asked with both patterns and preferring the
-peeled line where there is one, so annotated and lightweight tags both resolve to the commit that
-gets compared against HEAD. `test/git-state.test.ts` runs it against a working tree and a bare
+`tools/publish-plan.mjs` is pure, and a pure function cannot be wrong about a value it is handed,
+so its tests say nothing about the state it is given. Gathering that state lives in
+`tools/git-state.mjs`. It asks `ls-remote` with both patterns, because `^{}` matches only the
+peeled ref of an **annotated** tag and `publish` cuts lightweight ones. It prefers the peeled line
+where there is one, so both kinds of tag resolve to the commit that is compared against HEAD. `test/git-state.test.ts` runs it against a working tree and a bare
 remote built in a temp dir — a bare repo on disk is a real remote to `ls-remote`, so it needs no
 network, the same way the plan's own tests need no repository.
 
@@ -327,8 +317,8 @@ reaches GitHub), with `logs/` copied in and the asset from `gh release download`
 `node tools/release.mjs --no-gates`.
 
 **Check that `~/share` is mounted before you hand over the link** — `findmnt ~/share` shows `cifs`.
-`~/share` is an automount, and when the mount fails it is a plain local folder, so on 2026-10-11 the
-run wrote the v4.4.0 page to local disk with no error, and the link was dead.
+`~/share` is an automount, and when the mount fails it is a plain local folder: the run writes the
+page to local disk with no error, and the link is dead.
 
 It used to be `<date>_v<version>`, which quietly broke that promise: cutting the same version on two
 days left two folders for it side by side in the index with nothing to say which was current. That
@@ -363,8 +353,7 @@ layout files, so **re-run them when a release changes what a screen shows**, and
 copy against `docs/how-it-works.md`. The 3.0.1 set described a reset and a repeat mode that 4.0.0
 removed, and it stayed on the listing through ten releases.
 
-**Elgato reviews the images, and a light shadow under the device fails review.** The 5.0.0 listing
-came back on 2026-10-13 for "the white shadow beneath the featured Stream Deck + XL images". The
+**Elgato reviews the images, and a light shadow under the device fails review.** The
 product photo is shot on white with a grey studio shadow; cutting only the pure white left that
 shadow opaque, and on the dark slides it reads as white. `pipeline/dewhite.html` now turns
 everything the flood reaches into black at the opacity its darkness implies. Its threshold is
