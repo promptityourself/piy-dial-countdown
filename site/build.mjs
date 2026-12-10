@@ -210,7 +210,7 @@ function home({ brand, posts, uses }) {
 <section class="hero wrap">
 <div>
 <h1>A countdown timer for Stream Deck</h1>
-<p class="lead">Put a timer on every dial and every key. Each one keeps its own time, its own presets and its own colours. Free and open source.</p>
+<p class="lead">So, a timer on every dial and every key. Each one keeps its own time, its own presets and its own colours. And it's free and open source.</p>
 ${getButtons()}
 <p class="small">For the Stream Deck app 7.1 or newer, on macOS and Windows.</p>
 </div>
@@ -219,13 +219,13 @@ ${getButtons()}
 
 <section id="try" class="try"><div class="wrap">
 <h2>Try it here</h2>
-<p>This is the plugin's own code, running in your browser. The dial starts on 15 seconds, so you can hear it finish.</p>
+<p>This is the plugin's own code, running right here in your browser. The dial starts on 15 seconds, so you don't have to wait long to hear it finish.</p>
 <div class="demo" data-demo>
 <div class="dial" data-dial>
-<div class="screen" data-screen aria-label="Touchscreen: tap to pause, tap twice to reset, hold for the next preset"></div>
+<div class="screen" data-screen aria-label="Touchscreen: tap to pause, tap twice to reset, hold to go back to the start, hold again for the next preset"></div>
 <div class="knob-row">
 <button type="button" data-turn="-1" aria-label="Turn left">&#8634;</button>
-<button type="button" class="knob" data-knob aria-label="Press the dial: start or pause. Hold: next preset"></button>
+<button type="button" class="knob" data-knob aria-label="Press the dial: start or pause. Hold: back to the start. Hold again: next preset"></button>
 <button type="button" data-turn="1" aria-label="Turn right">&#8635;</button>
 </div>
 <label class="push"><input type="checkbox" data-push> Push in (turn in minutes)</label>
@@ -235,7 +235,7 @@ ${getButtons()}
 <ul class="how">
 <li><b>Turn</b> the dial (or scroll over it): 1 second a click.</li>
 <li><b>Push in and turn</b>: 1 minute a click.</li>
-<li><b>Press</b> the dial: start or pause. <b>Hold</b>: back to the start, then the next preset.</li>
+<li><b>Press</b> the dial: start or pause. <b>Hold</b>: back to the start. <b>Hold again</b>: the next preset.</li>
 <li><b>Tap</b> the screen or a key: pause or resume. <b>Tap twice</b>: reset.</li>
 </ul>
 </div></section>
@@ -243,15 +243,15 @@ ${getButtons()}
 <section class="wrap features">
 <h2>What it does</h2>
 <div class="cards">
-<div class="card"><h3>A timer on every control</h3><p>Use the dials of a Stream Deck + or + XL, or any key on any Stream Deck. Each one runs on its own.</p></div>
-<div class="card"><h3>Presets</h3><p>Up to twenty steps in one preset: 25 minutes, then 5, then 25. The next step starts the moment the last one ends.</p></div>
-<div class="card"><h3>See it from across the room</h3><p>A ring or a bar fills as the time runs out. Pick a colour theme for each timer. It can show the time it ends.</p></div>
-<div class="card"><h3>An alert you choose</h3><p>A bundled sound, a system sound or your own file. Play it once or many times. One press makes it stop.</p></div>
+<div class="card"><h3>A timer on every control</h3><p>Use the dials of a Stream Deck + or + XL, or any key on any Stream Deck. Each one runs on its own, so the break timer doesn't care what the stream timer is doing.</p></div>
+<div class="card"><h3>Presets with steps</h3><p>Up to 20 steps in one preset, let's say 25 minutes, then 5, then 25. The next step starts the moment the last one ends, so you don't touch anything.</p></div>
+<div class="card"><h3>See it from across the room</h3><p>The ring empties as the time runs out, and you see it from across the room. Pick a colour theme for each timer, and it can also show the time it ends.</p></div>
+<div class="card"><h3>An alert you choose</h3><p>In <b>Sound</b>, pick a bundled sound, a system sound or your own file, and set how it plays in <b>Play it</b>, up to 60 times. Or just choose <b>No sound</b>. When it goes off, one press stops it, and that press does nothing else.</p></div>
 </div>
 </section>
 
 <section class="wrap">
-<h2>What will you time?</h2>
+<h2>So, what are you going to time?</h2>
 <div class="cards">${uses
 		.map(
 			(use) =>
@@ -270,7 +270,7 @@ ${newsList(posts.slice(0, 3))}
 		brand,
 		title: NAME,
 		description:
-			"A free countdown timer for Stream Deck. A timer on every dial and every key, with presets, steps, colour themes and an alert sound.",
+			"A free countdown timer for Stream Deck. Put a timer on every dial and every key, with presets, steps, colour themes and an alert at the end.",
 		canonical: "/",
 		body,
 		jsonLd,
