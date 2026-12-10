@@ -82,3 +82,6 @@ wait to be asked* has the reasoning.
 ## Cross-repo
 
 - mergodon/piy-storyboard — the board; the writer takes jobs only there (channel actor `dial-countdown`, #179)
+- mergodon/piy-short-animations — the promotion video (#140)
+- mergodon/piy-social — where the promotion goes (#168), and the site stats report
+- mergodon/promptityourself-web — `brand.json`, the shared report form
