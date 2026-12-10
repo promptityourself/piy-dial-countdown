@@ -52,8 +52,7 @@ re-assert, `tsc` in `test/ts-resolve.mjs`, the inspector's own copy of the clamp
   ringing alert is reachable only by faking the player at the `play()` seam. Say this out loud when
   handing over anything to do with sound; a green suite is not evidence there.
 - **Whether the user can see something is a claim about the frame, not about a flag.** Assert it
-  against what `dialFeedback` / `keyFace` return. A flag that nothing renders is how 4.1.0 shipped
-  a ringing state with nothing on screen.
+  against what `dialFeedback` / `keyFace` return.
 
 ## Tests
 

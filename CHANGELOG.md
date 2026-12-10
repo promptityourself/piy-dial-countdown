@@ -33,6 +33,10 @@ anybody only in 4.1.0.
   Every page has the shared Prompt It Yourself report form (#26): *Report a problem* in the footer,
   and *Report a problem* and *Ask for a feature* on the help page.
 
+- **The bundled `ws` moves from 8.21.3 to 8.23.1.** Installing `wrangler` for the website raised the
+  shared copy that `@elgato/streamdeck` uses, so the next build packs a different `bin/plugin.js`
+  with no change in `src/`. The release gates (`npm run demo` included) are what clear it.
+
 - **`npm run release` refuses to cut a version that ships nothing.** It compares the new build's
   content id with the previous release's asset, and refuses when they are the same.
   `--allow-identical "<reason>"` cuts it anyway and puts the reason on the page. With no network the

@@ -311,7 +311,10 @@ shows. **The folder is named for the version alone, so a re-cut overwrites the p
 version, one folder, whichever day it was cut on. The date is on the page, under the title.
 
 **Any later run rewrites the page of the version in `package.json`**, `--no-publish` and `--no-gates`
-included. Once HEAD has moved past the tag, that page then says *not published*. Rebuild it from a
+included: its logs, and its `.streamDeckPlugin`, packed again from HEAD with HEAD's dependencies.
+That file is then not the released one. Once HEAD has moved past the tag, that page also says *not
+published*. To restore only the file: `gh release download v<version> -p '*.streamDeckPlugin'` into
+the page's folder. Rebuild it from a
 clone at the tag (`checkout -B main v<version>`, push URL set to a scratch bare repo so nothing
 reaches GitHub), with `logs/` copied in and the asset from `gh release download`, then
 `node tools/release.mjs --no-gates`.
